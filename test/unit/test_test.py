@@ -1,21 +1,14 @@
 from pathlib import Path
 
+from conftest import (
+    create_directory,
+    create_file,
+)
+
 from prysk.test import (
     _findtests,
     cwd,
 )
-
-
-def create_directory(root, name):
-    _dir = Path(root) / name
-    _dir.mkdir()
-    return _dir
-
-
-def create_file(directory, name, data):
-    file = Path(directory) / name
-    file.write_text(data)
-    return file
 
 
 def test_findtests_ignores_hidden_file_in_current_directory(tmp_path):
