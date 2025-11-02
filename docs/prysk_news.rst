@@ -1,6 +1,11 @@
 Unreleased
 ----------
 
+* Add ``--timeout`` option for global test suite timeout. When specified, any
+  tests that haven't completed when the timeout expires are marked as
+  "interrupted" and execution stops. This is useful for preventing test runs
+  from hanging indefinitely.
+
 Internal
 _________
 * Relock dependencies

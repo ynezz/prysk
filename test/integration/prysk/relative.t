@@ -10,11 +10,11 @@ Check if . is accepted as relative path
 
   $ prysk ./empty.t
   s
-  # Ran 1 tests, 1 skipped, 0 failed.
+  # Ran 1 tests, 1 skipped, 0 failed, 0 interrupted.
 
 Check if .. is accepted as relative path
 
   $ cd dir/subdir && prysk ../..
   s
-  # Ran 1 tests, 1 skipped, 0 failed.
+  # Ran 1 tests, 1 skipped, 0 failed, 0 interrupted.
 

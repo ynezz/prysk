@@ -63,7 +63,7 @@ Create your first test
           $ echo "foo bar"
        +  foo bar
 
-       # Ran 1 tests, 0 skipped, 1 failed.
+       # Ran 1 tests, 0 skipped, 1 failed, 0 interrupted.
 
     In order to define the test assumption you can make use of the
     interactive mode `-i` to get yourself jump started
@@ -99,5 +99,5 @@ Create your first test
 
         $ prysk -i my_first_test.t
         .
-        # Ran 1 tests, 0 skipped, 0 failed.
+        # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
 

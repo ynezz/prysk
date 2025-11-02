@@ -37,6 +37,8 @@ Usage:
                           (default: False)
     --escape7bit          escape all non-7-bit bytes (not just non-
                           printable/invalid UTF-8) (default: False)
+    --timeout SECONDS     global timeout for entire test suite in seconds (must
+                          be positive) (default: None)
 
 
 
@@ -66,4 +68,12 @@ Usage:
 
   $ prysk --shell=./badsh nop.t
   shell not found: ./badsh
+  [2]
+
+  $ prysk --timeout=0 nop.t
+  --timeout: must be a positive integer
+  [2]
+
+  $ prysk --timeout=-1 nop.t
+  --timeout: must be a positive integer
   [2]

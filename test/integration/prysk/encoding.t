@@ -7,7 +7,7 @@ Test with Windows newlines:
   $ printf "  $ echo hi\r\n  hi\r\n" > windows-newlines.t
   $ prysk windows-newlines.t
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
 
   $ printf "  $ echo hi_from_windows\r\n  hi_from_windows\n" > windows-newlines-dos2unix.t
   $ printf "  $ echo hi_from_windows\r\n  hi_from_windows\r\n" > windows-newlines-dos2unix.t
@@ -16,7 +16,7 @@ Test with Windows newlines:
   $ printf "  $ echo hi_from_unix\n  hi_from_unix\n" >> windows-newlines-dos2unix.t
   $ prysk windows-newlines-dos2unix.t --dos2unix
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
 
 Test with Latin-1 encoding:
 
@@ -39,7 +39,7 @@ Test with Latin-1 encoding:
   -  hey
   \+  hola se\\xf1or \(esc\) (re)
   
-  # Ran 2 tests, 0 skipped, 1 failed.
+  # Ran 2 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
 
 Test with UTF-8 encoding:
@@ -70,7 +70,7 @@ Test with UTF-8 encoding:
   -  hey
   \+  hola \\xff señor \(esc\) (re)
   
-  # Ran 2 tests, 0 skipped, 1 failed.
+  # Ran 2 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
 
   $ prysk --escape7bit good-utf-8.t bad-utf-8.t
@@ -85,7 +85,7 @@ Test with UTF-8 encoding:
   -  hey
   \+  hola \\xff se\\xc3\\xb1or \(esc\) (re)
   
-  # Ran 2 tests, 0 skipped, 1 failed.
+  # Ran 2 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
 
 Test file missing trailing newline:
@@ -93,7 +93,7 @@ Test file missing trailing newline:
   $ printf '  $ true' > passing-with-no-newline.t
   $ prysk passing-with-no-newline.t
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
 
   $ printf '  $ false' > failing-with-no-newline.t
   $ prysk failing-with-no-newline.t
@@ -104,5 +104,5 @@ Test file missing trailing newline:
      $ false
   +  [1]
   
-  # Ran 1 tests, 0 skipped, 1 failed.
+  # Ran 1 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]

@@ -12,13 +12,14 @@ xUnit XML output:
   examples/missingeol.t: passed
   examples/skip.t: skipped
   examples/test.t: passed
-  # Ran 7 tests, 2 skipped, 1 failed.
+  # Ran 7 tests, 2 skipped, 1 failed, 0 interrupted.
   [1]
   $ cat prysk.xml
   <?xml version="1.0" encoding="utf-8"?>
   <testsuite name="prysk"
              tests="7"
              failures="1"
+             errors="0"
              skipped="2"
              timestamp="\d+-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+\d{2}:\d{2}" (re)
              hostname="[^"]+" (re)
@@ -86,3 +87,99 @@ xUnit XML output:
               time="\d+\.\d{6}"/> (re)
   </testsuite>
   $ rm prysk.xml examples/fail.t.err
+
+xUnit XML output with timeout - interrupted tests should appear as errors:
+
+  $ mkdir -p tests
+  $ cat > tests/quick.t << 'EOF'
+  >   $ echo "quick test"
+  >   quick test
+  > EOF
+  $ cat > tests/slow.t << 'EOF'
+  >   $ sleep 1
+  >   $ echo "done"
+  >   done
+  > EOF
+
+  $ prysk -q -v --timeout 1 --xunit-file=timeout.xml tests
+  tests/quick.t: passed
+  tests/slow.t: interrupted
+  # Ran 2 tests, 0 skipped, 0 failed, 1 interrupted.
+  $ cat timeout.xml
+  <?xml version="1.0" encoding="utf-8"?>
+  <testsuite name="prysk"
+             tests="2"
+             failures="0"
+             errors="1"
+             skipped="0"
+             timestamp="\d+-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+\d{2}:\d{2}" (re)
+             hostname="[^"]+" (re)
+             time="\d+\.\d{6}"> (re)
+    <testcase classname="tests/quick.t"
+              name="quick.t"
+              time="\d+\.\d{6}"/> (re)
+    <testcase classname="tests/slow.t"
+              name="slow.t"
+              time="\d+\.\d{6}"> (re)
+      <error type="Timeout" message="Testsuite global timeout exceeded">
+             Testsuite exceeded global timeout of 1 seconds
+     </error>
+    </testcase>
+  </testsuite>
+  $ rm timeout.xml
+
+xUnit XML output with timeout and mixed test outcomes:
+
+  $ cat > tests/fail.t << 'EOF'
+  >   $ echo "wrong"
+  >   right
+  > EOF
+  $ cat > tests/skip.t << 'EOF'
+  >   $ exit 80
+  > EOF
+
+  $ prysk -q -v --timeout 1 --xunit-file=mixed.xml tests
+  tests/fail.t: failed
+  tests/quick.t: passed
+  tests/skip.t: skipped
+  tests/slow.t: interrupted
+  # Ran 4 tests, 1 skipped, 1 failed, 1 interrupted.
+  [1]
+  $ cat mixed.xml
+  <?xml version="1.0" encoding="utf-8"?>
+  <testsuite name="prysk"
+             tests="4"
+             failures="1"
+             errors="1"
+             skipped="1"
+             timestamp="\d+-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+\d{2}:\d{2}" (re)
+             hostname="[^"]+" (re)
+             time="\d+\.\d{6}"> (re)
+    <testcase classname="tests/fail.t"
+              name="fail.t"
+              time="\d+\.\d{6}"> (re)
+      <failure><![CDATA[--- tests/fail.t
+  +++ tests/fail.t.err
+  @@ -1,2 +1,2 @@
+     $ echo "wrong"
+  -  right
+  +  wrong
+  ]]></failure>
+    </testcase>
+    <testcase classname="tests/quick.t"
+              name="quick.t"
+              time="\d+\.\d{6}"/> (re)
+    <testcase classname="tests/skip.t"
+              name="skip.t"
+              time="\d+\.\d{6}"> (re)
+      <skipped/>
+    </testcase>
+    <testcase classname="tests/slow.t"
+              name="slow.t"
+              time="\d+\.\d{6}"> (re)
+      <error type="Timeout" message="Testsuite global timeout exceeded">
+             Testsuite exceeded global timeout of 1 seconds
+     </error>
+    </testcase>
+  </testsuite>
+  $ rm -rf tests mixed.xml tests/fail.t.err

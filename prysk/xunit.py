@@ -87,7 +87,7 @@ def _timestamp():
     return timestamp
 
 
-def runxunit(tests, xmlpath):
+def runxunit(tests, xmlpath, timeout=None):
     """Run tests with xUnit XML output.
 
     tests should be a sequence of 2-tuples containing the following:
@@ -96,11 +96,15 @@ def runxunit(tests, xmlpath):
 
     This function yields a new sequence where each test function is wrapped
     with a function that writes test results to an xUnit XML file.
+
+    :param timeout: Optional global timeout value in seconds for the entire test suite
+                    (used in error messages when timeout is exceeded)
+    :type timeout: int or None
     """
     suitestart = time.time()
     timestamp = _timestamp()
     hostname = socket.gethostname()
-    total, skipped, failed = [0], [0], [0]
+    total, skipped, failed, interrupted = [0], [0], [0], [0]
     testcases = []
 
     for path, test in tests:
@@ -124,6 +128,25 @@ def runxunit(tests, xmlpath):
                         f"            name={_quoteattr(name)}",
                         f'            time="{testtime:6f}">',
                         "    <skipped/>",
+                        "  </testcase>",
+                        "",
+                    ]
+                )
+            elif postout == "interrupted":
+                # Interrupted tests (global timeout exceeded) use <error> elements per xUnit semantics:
+                # <error> indicates unexpected problems (timeout, crash, etc.)
+                # <failure> indicates assertion/expectation failures
+                # Note: The timeout applies to the entire test suite, not individual tests
+                interrupted[0] += 1
+                error_msg = f"Testsuite exceeded global timeout of {timeout} seconds"
+                testcase = "\n".join(
+                    [
+                        f"  <testcase classname={_quoteattr(classname)}",
+                        f"            name={_quoteattr(name)}",
+                        f'            time="{testtime:6f}">',
+                        f'    <error type="Timeout" message="Testsuite global timeout exceeded">',
+                        f"           {error_msg}",
+                        f"   </error>",
                         "  </testcase>",
                         "",
                     ]
@@ -166,6 +189,7 @@ def runxunit(tests, xmlpath):
          <testsuite name="prysk"
                     tests="{total[0]}"
                     failures="{failed[0]}"
+                    errors="{interrupted[0]}"
                     skipped="{skipped[0]}"
                     timestamp={_quoteattr(timestamp)}
                     hostname={_quoteattr(hostname)}

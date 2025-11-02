@@ -22,6 +22,14 @@ from prysk.settings import (
             Settings(yes=True, debug=False),
             argparse.Namespace(yes=True, debug=False),
         ),
+        (
+            Settings(timeout=300),
+            {"timeout": 300},
+        ),
+        (
+            Settings(timeout=60, verbose=True),
+            argparse.Namespace(timeout=60, verbose=True),
+        ),
     ],
 )
 def test_settings_from(expected, obj):
@@ -45,6 +53,16 @@ def test_settings_from(expected, obj):
             Settings(yes=False, debug=True),
             Settings(yes=True, debug=False),
             Settings(yes=False, debug=True),
+        ),
+        (
+            Settings(timeout=300),
+            Settings(),
+            Settings(timeout=300),
+        ),
+        (
+            Settings(timeout=60),
+            Settings(timeout=300),
+            Settings(timeout=60),
         ),
     ],
 )

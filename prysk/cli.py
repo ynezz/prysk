@@ -20,7 +20,10 @@ from prysk.settings import (
     merge_settings,
     settings_from,
 )
-from prysk.test import runtests
+from prysk.test import (
+    TimeoutTracker,
+    runtests,
+)
 from prysk.xunit import runxunit
 
 VERSION = "0.20.0"
@@ -203,6 +206,13 @@ class _ArgumentParser:
             action="store_true",
             help="escape all non-7-bit bytes (not just non-printable/invalid UTF-8)",
         )
+        parser.add_argument(
+            "--timeout",
+            action="store",
+            type=int,
+            metavar="SECONDS",
+            help="global timeout for entire test suite in seconds (must be positive)",
+        )
         return parser
 
     def __init__(self, *args, **kwargs):
@@ -311,7 +321,7 @@ class _Cli:
         answer is read from stdin. If 'y', the test is patched using patch
         based on the changed output.
         """
-        total, skipped, failed = [0], [0], [0]
+        total, skipped, failed, interrupted = [0], [0], [0], [0]
 
         for path, test in tests:
 
@@ -321,6 +331,12 @@ class _Cli:
                 self._log(None, f"{Path(path.parent.name, path.name)}: ", verbose)
 
                 refout, postout, diff = test()
+
+                if postout == "interrupted":
+                    interrupted[0] += 1
+                    self._log("[cyan]i[/cyan]", "[cyan]interrupted[/cyan]\n", verbose)
+                    return refout, postout, diff
+
                 if refout is None:
                     skipped[0] += 1
                     self._log("[yellow]s[/yellow]", "empty\n", verbose)
@@ -389,7 +405,8 @@ class _Cli:
                 (
                     f"# Ran [green]{total[0]}[/green] tests, "
                     f"[yellow]{skipped[0]}[/yellow] skipped, "
-                    f"[red]{failed[0]}[/red] failed.\n"
+                    f"[red]{failed[0]}[/red] failed, "
+                    f"[cyan]{interrupted[0]}[/cyan] interrupted.\n"
                 )
             )
 
@@ -486,6 +503,10 @@ class _Cli:
             self.stderr(f"options {arg1} and {arg2} are mutually exclusive")
             return ExitCode.ERROR
 
+        if settings.timeout is not None and settings.timeout <= 0:
+            self.stderr("--timeout: must be a positive integer")
+            return ExitCode.ERROR
+
         shellcmd = which(settings.shell)
         if not shellcmd:
             self.stderr(f"shell not found: {settings.shell}")
@@ -516,6 +537,10 @@ class _Cli:
         self._setup()  # sets self.tmpdir
 
         try:
+            timeout_tracker = None
+            if settings.timeout:
+                timeout_tracker = TimeoutTracker(settings.timeout)
+
             tests = runtests(
                 settings.tests,
                 self.tmpdir,
@@ -525,6 +550,7 @@ class _Cli:
                 debug=settings.debug,
                 dos2unix=settings.dos2unix,
                 escape7bit=settings.escape7bit,
+                timeout_tracker=timeout_tracker,
             )
             if not settings.debug:
                 tests = self._runcli(
@@ -535,7 +561,7 @@ class _Cli:
                     answer=answer,
                 )
                 if settings.xunit_file is not None:
-                    tests = runxunit(tests, settings.xunit_file)
+                    tests = runxunit(tests, settings.xunit_file, settings.timeout)
 
             hastests = False
             failed = False

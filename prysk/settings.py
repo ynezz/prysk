@@ -23,6 +23,7 @@ class Settings:
     xunit_file: str = None
     dos2unix: bool = None
     escape7bit: bool = None
+    timeout: int = None
 
 
 def settings_from(obj):

@@ -4,11 +4,16 @@ import os
 import signal
 import subprocess
 import sys
+import time
 
-__all__ = ["PIPE", "STDOUT", "execute"]
+__all__ = ["PIPE", "STDOUT", "execute", "TIMEOUT_EXPIRED"]
 
 PIPE = subprocess.PIPE
 STDOUT = subprocess.STDOUT
+TIMEOUT_EXPIRED = -999
+# Grace period (in seconds) to wait for graceful termination (SIGTERM)
+# before forcefully killing the process (SIGKILL)
+SIGTERM_GRACE_PERIOD = 2
 
 
 def _makeresetsigpipe():
@@ -23,7 +28,9 @@ def _makeresetsigpipe():
     return lambda: signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 
-def execute(args, stdin=None, stdout=None, stderr=None, cwd=None, env=None):
+def execute(
+    args, stdin=None, stdout=None, stderr=None, cwd=None, env=None, timeout=None
+):
     """Run a process and return its output and return code.
 
     stdin may either be None or a string to send to the process.
@@ -39,6 +46,10 @@ def execute(args, stdin=None, stdout=None, stderr=None, cwd=None, env=None):
 
     env can be set to a dictionary to override the process's environment
     variables.
+
+    timeout sets a maximum time in seconds for the process to run. If the
+    process exceeds this time, it will be terminated gracefully (SIGTERM)
+    and then forcefully (SIGKILL) if needed.
 
     This function returns a 2-tuple of (output, returncode).
     """
@@ -56,5 +67,16 @@ def execute(args, stdin=None, stdout=None, stderr=None, cwd=None, env=None):
         preexec_fn=_makeresetsigpipe(),
         close_fds=os.name == "posix",
     )
-    out, _err = process.communicate(stdin)
-    return out, process.returncode
+
+    try:
+        out, _err = process.communicate(stdin, timeout=timeout)
+        return out, process.returncode
+    except subprocess.TimeoutExpired:
+        try:
+            process.terminate()
+            out, _err = process.communicate(timeout=SIGTERM_GRACE_PERIOD)
+            return out, TIMEOUT_EXPIRED
+        except subprocess.TimeoutExpired:
+            process.kill()
+            out, _err = process.communicate()
+            return out, TIMEOUT_EXPIRED

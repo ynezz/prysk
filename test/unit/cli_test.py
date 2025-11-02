@@ -4,7 +4,9 @@ from inspect import cleandoc
 import pytest
 
 from prysk.cli import (
+    ExitCode,
     _ArgumentParser,
+    _Cli,
     _env_args,
     load,
 )
@@ -126,3 +128,30 @@ def test_load_config_fails_on_incompatible_types(
 )
 def test_returns_empty_list_of_args(var, env, expected):
     assert expected == _env_args(var, env)
+
+
+class TestTimeoutValidation:
+    """Test timeout argument validation"""
+
+    @pytest.mark.parametrize("timeout_value", [0, -1, -100])
+    def test_timeout_validation_rejects_zero_and_negative(
+        self, tmp_path, timeout_value
+    ):
+        """Test that zero or negative timeout values are rejected"""
+        test_file = tmp_path / "test.t"
+        test_file.write_text("  $ echo test\n  test\n")
+
+        cli = _Cli()
+        exit_code = cli.main([str(test_file), f"--timeout={timeout_value}"])
+
+        assert exit_code == ExitCode.ERROR
+
+    def test_timeout_validation_accepts_positive(self, tmp_path):
+        """Test that positive timeout values are accepted"""
+        test_file = tmp_path / "test.t"
+        test_file.write_text("  $ echo test\n  test\n")
+
+        cli = _Cli()
+        exit_code = cli.main([str(test_file), "--timeout=5"])
+
+        assert exit_code == ExitCode.SUCCESS

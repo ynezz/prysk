@@ -6,7 +6,7 @@ Run prysk examples:
 
   $ prysk -q examples examples/fail.t
   .s.!.s.
-  # Ran 7 tests, 2 skipped, 1 failed.
+  # Ran 7 tests, 2 skipped, 1 failed, 0 interrupted.
   [1]
   $ md5 examples/fail.t examples/fail.t.err
   .*\b0f598c2b7b8ca5bcb8880e492ff6b452\b.* (re)
@@ -17,7 +17,7 @@ Run examples with bash:
 
   $ prysk --shell=/bin/bash -q examples examples/fail.t
   .s.!.s.
-  # Ran 7 tests, 2 skipped, 1 failed.
+  # Ran 7 tests, 2 skipped, 1 failed, 0 interrupted.
   [1]
   $ md5 examples/fail.t examples/fail.t.err
   .*\b0f598c2b7b8ca5bcb8880e492ff6b452\b.* (re)
@@ -34,7 +34,7 @@ Verbose mode:
   examples/missingeol.t: passed
   examples/skip.t: skipped
   examples/test.t: passed
-  # Ran 7 tests, 2 skipped, 1 failed.
+  # Ran 7 tests, 2 skipped, 1 failed, 0 interrupted.
   [1]
   $ md5 examples/fail.t examples/fail.t.err
   .*\b0f598c2b7b8ca5bcb8880e492ff6b452\b.* (re)
@@ -52,12 +52,12 @@ Test that a fixed .err file is deleted:
      $ echo 1
   +  1
   
-  # Ran 1 tests, 0 skipped, 1 failed.
+  # Ran 1 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
   $ cp fixed.t.err fixed.t
   $ prysk fixed.t
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
   $ test \! -f fixed.t.err
   $ rm fixed.t
 
@@ -86,7 +86,7 @@ Don't sterilize environment:
      .+ (re)
      $ echo "$TESTDIR"
   
-  # Ran 1 tests, 0 skipped, 1 failed.
+  # Ran 1 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
   $ rm examples/env.t.err
 
@@ -103,7 +103,7 @@ Test --keep-tmpdir:
   >   fi
   > done > keeptmp
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
   # Kept temporary directory: */prysk-tests-* (glob)
   $ ls "`cat keeptmp`" | sort
   test.t
@@ -124,7 +124,7 @@ Custom indentation:
   > EOF
   $ prysk --indent=4 indent.t
   .
-  # Ran 1 tests, 0 skipped, 0 failed.
+  # Ran 1 tests, 0 skipped, 0 failed, 0 interrupted.
 
 Test running tests with the same filename in different directories:
 
@@ -149,5 +149,5 @@ Test running tests with the same filename in different directories:
      $ echo 2
   +  2
   
-  # Ran 2 tests, 0 skipped, 2 failed.
+  # Ran 2 tests, 0 skipped, 2 failed, 0 interrupted.
   [1]

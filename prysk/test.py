@@ -16,12 +16,65 @@ from prysk.diff import (
 from prysk.process import (
     PIPE,
     STDOUT,
+    TIMEOUT_EXPIRED,
     execute,
 )
 
-__all__ = ["test", "testfile", "runtests"]
+__all__ = ["test", "testfile", "runtests", "TimeoutTracker"]
 
 _SKIP = 80
+
+
+class TimeoutTracker:
+    """Tracks timeout expiration for test execution.
+
+    Encapsulates timeout logic for tracking when a global timeout expires.
+    """
+
+    def __init__(self, timeout_seconds):
+        """Initialize timeout tracker with a duration in seconds.
+
+        :param timeout_seconds: Duration of the timeout in seconds
+        :type timeout_seconds: float
+        """
+        self._end_time = time.time() + timeout_seconds
+
+    @property
+    def end_time(self):
+        """Get the absolute end time when the timeout expires.
+
+        :return: Unix timestamp of when timeout expires
+        :rtype: float
+        """
+        return self._end_time
+
+    def remaining(self):
+        """Calculate remaining seconds until timeout expires.
+
+        :return: Remaining seconds (0 or negative if expired)
+        :rtype: float
+        """
+        return self._end_time - time.time()
+
+    def expired(self):
+        """Check if the timeout has expired.
+
+        :return: True if timeout has expired, False otherwise
+        :rtype: bool
+        """
+        return self.remaining() <= 0
+
+    def get_test_timeout(self):
+        """Get the timeout value to use for a test execution.
+
+        :return: Remaining timeout in seconds, or None if expired
+        :rtype: float or None
+        """
+        remaining = self.remaining()
+        if remaining <= 0:
+            return None
+        return max(0, remaining)
+
 
 _is_escaping_needed_7bit = re.compile(rb"[\x00-\x1f\x7f-\xff]").search
 
@@ -149,6 +202,7 @@ def test(
     debug=False,
     dos2unix=False,
     escape7bit=False,
+    timeout=None,
 ):
     r"""Run test lines and return input, output, and diff.
 
@@ -209,6 +263,8 @@ def test(
     :param escape7bit: Whether to escape all non-7-bit bytes or only
       non-printable/invalid UTF-8
     :type escape7bit: bool
+    :param timeout: Optional timeout in seconds for test execution
+    :type timeout: float or None
     return: Input, output, and diff iterables
     :rtype: (list[bytes], list[bytes], collections.Iterable[bytes])
     """
@@ -260,10 +316,19 @@ def test(
     stdin.append(b"echo %s %d $?\n" % (salt, i + 1))
 
     output, retcode = execute(
-        shell + ["-"], stdin=b"".join(stdin), stdout=PIPE, stderr=STDOUT, env=env
+        shell + ["-"],
+        stdin=b"".join(stdin),
+        stdout=PIPE,
+        stderr=STDOUT,
+        env=env,
+        timeout=timeout,
     )
     if retcode == _SKIP:
         return refout, None, []
+    if retcode == TIMEOUT_EXPIRED:
+        # Return "interrupted" sentinel value to indicate test timed out
+        # This is distinct from skipped tests (None) and failed tests (diff present)
+        return refout, "interrupted", []
 
     pos = -1
     for i, line in enumerate(output[:-1].splitlines(True)):
@@ -340,6 +405,7 @@ def testfile(
     testname=None,
     dos2unix=False,
     escape7bit=False,
+    timeout=None,
 ):
     """Run test at path and return input, output, and diff.
 
@@ -374,6 +440,8 @@ def testfile(
     :param escape7bit: Whether to escape all non-7-bit bytes or only
       non-printable/invalid UTF-8
     :type escape7bit: bool
+    :param timeout: Optional timeout in seconds for test execution
+    :type timeout: float or None
     :return: Input, output, and diff iterables
     :rtype: (list[bytes], list[bytes], collections.Iterable[bytes])
     """
@@ -394,6 +462,7 @@ def testfile(
             debug=debug,
             dos2unix=dos2unix,
             escape7bit=escape7bit,
+            timeout=timeout,
         )
 
 
@@ -406,6 +475,7 @@ def runtests(
     debug=False,
     dos2unix=False,
     escape7bit=False,
+    timeout_tracker=None,
 ):
     """Run tests and yield results.
 
@@ -417,6 +487,12 @@ def runtests(
     and returns a 3-tuple:
 
         (list of lines in the test, same list with actual output, diff)
+
+    timeout_tracker is an optional TimeoutTracker instance for global timeout.
+
+    When a global timeout expires, tests are marked as "interrupted" (a sentinel
+    value) to distinguish them from skipped tests (None) and failed tests (diff
+    present). This indicates the test was terminated due to the global timeout limit.
     """
     basenames, seen = set(), set()
     tests = _findtests(paths)
@@ -440,6 +516,14 @@ def runtests(
             """Run test file"""
             testdir = tmpdir / basename
             os.mkdir(testdir)
+
+            test_timeout = None
+            if timeout_tracker:
+                if timeout_tracker.expired():
+                    # Return "interrupted" sentinel to indicate global timeout exceeded
+                    return (None, "interrupted", [])
+                test_timeout = timeout_tracker.get_test_timeout()
+
             with cwd(testdir):
                 return testfile(
                     abspath,
@@ -450,6 +534,7 @@ def runtests(
                     testname=path,
                     dos2unix=dos2unix,
                     escape7bit=escape7bit,
+                    timeout=test_timeout,
                 )
 
         yield path, test

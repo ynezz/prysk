@@ -57,6 +57,8 @@ Here's a snippet from `Prysk's own test suite`_:
         --indent=NUM        number of spaces to use for indentation (default: 2)
         --xunit-file=PATH   path to write xUnit XML output
         --dos2unix          convert DOS/Windows line endings to UNIX line endings
+        --timeout=SECONDS   global timeout for entire test suite in seconds (must
+                            be positive)
         --color             mode which shall be used for coloring the output
 
 The format in a nutshell:
@@ -137,7 +139,7 @@ For example, if we run Prysk on `its own example tests`_:
     -  #
     +  @
     s.
-    # Ran 6 tests, 2 skipped, 1 failed.
+    # Ran 6 tests, 2 skipped, 1 failed, 0 interrupted.
 
 Prysk will also write the test with its actual output to
 ``examples/fail.t.err``, allowing you to use other diff tools. This
@@ -182,6 +184,34 @@ a test, try adding the ``-n`` option to prevent it from closing
 ``stdin``. Similarly, if you invoke a daemon process that inherits
 ``stdout`` and fails to close it, it may cause Prysk to hang while
 waiting for the test shell's ``stdout`` to be fully closed.
+
+Timeout
+~~~~~~~
+
+Prysk supports a global timeout for the entire test suite using the
+``--timeout`` option. This timeout applies to the complete test suite execution,
+not to individual tests. When the global timeout is exceeded, any tests that
+haven't finished are marked as "interrupted" and execution stops.
+
+For example, if you run multiple tests with a timeout:
+
+.. code-block:: console
+
+    $ prysk test1.t test2.t test3.t --timeout 5
+
+If the global timeout of 5 seconds expires before all tests complete, any
+remaining tests will be marked as interrupted. In verbose mode, interrupted
+tests are shown with ``interrupted`` status:
+
+.. code-block:: console
+
+    test1.t: passed
+    test2.t: interrupted
+    test3.t: interrupted
+    # Ran 3 tests, 0 skipped, 0 failed, 2 interrupted.
+
+Note that interrupted tests do not count as failures. The timeout is useful for
+preventing test runs from hanging indefinitely.
 
 .. _unified context diff: https://en.wikipedia.org/wiki/Diff#Unified_format
 .. _its own example tests: https://github.com/nicoretti/prysk/tree/master/examples

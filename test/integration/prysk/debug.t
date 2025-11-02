@@ -57,7 +57,7 @@ Test set -x without debug mode:
   +  2
   \+  \+.*echo  \(no-eol\) (re)
   
-  # Ran 1 tests, 0 skipped, 1 failed.
+  # Ran 1 tests, 0 skipped, 1 failed, 0 interrupted.
   [1]
 
 Note that the "+ echo  (no-eol)" lines are artifacts of the echo commands
