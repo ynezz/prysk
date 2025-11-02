@@ -21,6 +21,7 @@ coverage.lcov
 htmlcov
 tests/*.err
 examples/*.err
+test/**/*.err
 build
 dist
 MANIFEST
