@@ -5,7 +5,7 @@ A huge thank you to **Brodie Rao** for coming up with, and sharing
 Cram_ with all of us. For sure this tool saved a lot of people
 a lot of debugging.
 
-So once more, **Tank you Brodie!**
+So once more, **Thank you Brodie!**
 
 Also a big thank you, to everybody which took the time, to improve cram
 and/or prysk.
